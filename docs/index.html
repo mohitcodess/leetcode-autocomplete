@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>leetcode-autocomplete — IDE Autocomplete for Java, C++ &amp; Python</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #1e2430;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --amber: #ffa116;
+      --amber-soft: rgba(255, 161, 22, 0.14);
+      --cyan: #38bdf8;
+      --green: #3fb950;
+      --purple: #c084fc;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at 18% 0%, rgba(255, 161, 22, 0.08), transparent 40%),
+                  radial-gradient(circle at 82% 10%, rgba(56, 189, 248, 0.08), transparent 42%),
+                  var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.6;
+    }
+
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(13, 17, 23, 0.8);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text);
+    }
+
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #ffa116, #f97316);
+      color: #111827;
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 14px;
+    }
+
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); text-decoration: none; }
+    .btn-primary { background: var(--amber); color: #111827; }
+    .btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 48px;
+      text-align: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--amber-soft);
+      border: 1px solid rgba(255, 161, 22, 0.35);
+      color: #ffb84d;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: clamp(34px, 5vw, 54px);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      max-width: 820px;
+      margin: 0 auto 18px;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 18px;
+      max-width: 680px;
+      margin: 0 auto 28px;
+    }
+
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 48px;
+    }
+
+    /* Interactive IDE Demo */
+    .ide-card {
+      background: #141820;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      text-align: left;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .ide-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: #1b202b;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .dots {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .dot { width: 11px; height: 11px; border-radius: 50%; }
+    .dot.r { background: #ff5f56; }
+    .dot.y { background: #ffbd2e; }
+    .dot.g { background: #27c93f; }
+
+    .lang-tabs {
+      display: flex;
+      gap: 6px;
+    }
+
+    .lang-tab {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 13px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: var(--sans);
+    }
+
+    .lang-tab.active {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: #ffb84d;
+    }
+
+    .ide-body {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      min-height: 310px;
+    }
+
+    @media (max-width: 820px) {
+      .ide-body { grid-template-columns: 1fr; }
+    }
+
+    .code-pane {
+      padding: 20px;
+      font-family: var(--mono);
+      font-size: 13.5px;
+      line-height: 1.65;
+      border-right: 1px solid var(--border);
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .kw { color: #ff7b72; }
+    .ty { color: #ffa657; }
+    .fn { color: #d2a8ff; }
+    .st { color: #a5d6ff; }
+    .cm { color: #8b949e; font-style: italic; }
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 16px;
+      background: var(--amber);
+      vertical-align: text-bottom;
+      animation: blink 1s steps(1) infinite;
+    }
+
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .suggest-pane {
+      padding: 18px;
+      background: #11151d;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .suggest-box {
+      background: #1e2330;
+      border: 1px solid #384152;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .suggest-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      gap: 10px;
+    }
+
+    .suggest-row.selected {
+      background: #264f78;
+      color: #fff;
+    }
+
+    .suggest-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .kind-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .k-mth { background: rgba(192, 132, 252, 0.2); color: #d8b4fe; }
+    .k-fld { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+    .k-var { background: rgba(63, 185, 80, 0.2); color: #7ee787; }
+
+    .suggest-type {
+      color: #8b949e;
+      font-size: 11.5px;
+      flex-shrink: 0;
+    }
+
+    .suggest-row.selected .suggest-type { color: #cbd5e1; }
+
+    .suggest-doc {
+      padding: 10px 12px;
+      border-top: 1px solid #384152;
+      background: #181c26;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .suggest-doc code {
+      display: block;
+      font-family: var(--mono);
+      color: var(--cyan);
+      margin-bottom: 4px;
+      font-size: 11.5px;
+    }
+
+    /* Sections */
+    section { padding: 64px 0; border-top: 1px solid var(--border); }
+    .section-title {
+      font-size: 28px;
+      margin-bottom: 10px;
+      letter-spacing: -0.01em;
+    }
+    .section-sub {
+      color: var(--muted);
+      margin-bottom: 32px;
+      max-width: 680px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+    }
+
+    .card h3 {
+      font-size: 16.5px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card p, .card li {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .card ul { padding-left: 18px; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+    }
+
+    .step-num {
+      display: inline-flex;
+      width: 28px;
+      height: 28px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: var(--amber);
+      color: #111827;
+      font-weight: 800;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    pre.cmd {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+      overflow-x: auto;
+      color: #e6edf3;
+    }
+
+    .arch-flow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+    }
+
+    .arch-node {
+      flex: 1;
+      min-width: 170px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .arch-node strong { display: block; font-size: 13.5px; margin-bottom: 3px; }
+    .arch-node span { font-size: 12px; color: var(--muted); }
+    .arrow { color: var(--amber); font-weight: 800; font-size: 18px; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0;
+      color: var(--muted);
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <div class="logo">
+        <span class="logo-badge">{}</span>
+        <span>leetcode-autocomplete</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#install">Install</a>
+        <a href="#languages">Languages</a>
+        <a href="#features">Features</a>
+        <a href="#architecture">Architecture</a>
+        <a href="https://github.com/mohitcodess/leetcode-autocomplete" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" style="border-top:none;">
+      <div class="pill">Chrome Extension (Manifest V3) &bull; 100% Client-Side &bull; 0 Idle RAM</div>
+      <h1>IDE-Grade Autocomplete for LeetCode in Java, C++ &amp; Python</h1>
+      <p>
+        Get instant local variable suggestions, chained generic resolution, standard library docs,
+        and LeetCode data structures (<code>ListNode</code>, <code>TreeNode</code>, <code>Node</code>)
+        right inside LeetCode's Monaco Editor.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#install">Install in Chrome</a>
+        <a class="btn btn-secondary" href="https://github.com/mohitcodess/leetcode-autocomplete" target="_blank" rel="noopener">View on GitHub</a>
+      </div>
+
+      <div class="ide-card">
+        <div class="ide-topbar">
+          <div class="dots">
+            <span class="dot r"></span>
+            <span class="dot y"></span>
+            <span class="dot g"></span>
+            <span style="margin-left:8px; font-size:12px; color:#8b949e; font-family:var(--mono);">Solution &mdash; LeetCode Editor Preview</span>
+          </div>
+          <div class="lang-tabs" role="tablist">
+            <button class="lang-tab active" data-lang="java">Java</button>
+            <button class="lang-tab" data-lang="cpp">C++</button>
+            <button class="lang-tab" data-lang="python">Python 3</button>
+          </div>
+        </div>
+        <div class="ide-body">
+          <div class="code-pane" id="demoCode"></div>
+          <div class="suggest-pane">
+            <div class="suggest-box" id="demoSuggest"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <h2 class="section-title">Install in 3 Steps</h2>
+      <p class="section-sub">Runs completely in your browser with no external servers or build tools needed.</p>
+      <div class="steps">
+        <div class="card">
+          <div class="step-num">1</div>
+          <h3>Clone or Download</h3>
+          <p>Grab the extension source from GitHub to your machine.</p>
+          <pre class="cmd">git clone https://github.com/mohitcodess/leetcode-autocomplete.git</pre>
+        </div>
+        <div class="card">
+          <div class="step-num">2</div>
+          <h3>Load Unpacked in Chrome</h3>
+          <p>Open <code>chrome://extensions/</code>, turn on <strong>Developer mode</strong>, click <strong>Load unpacked</strong>, and select the repository folder.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">3</div>
+          <h3>Code on LeetCode</h3>
+          <p>Open any problem on <code>leetcode.com</code>, choose <strong>Java</strong>, <strong>C++</strong>, or <strong>Python</strong>, and start typing or press <code>.</code>, <code>-&gt;</code>, or <code>::</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="languages">
+      <h2 class="section-title">Three Languages, Deep Context</h2>
+      <p class="section-sub">Each language uses a dedicated scope &amp; type analyzer tailored to LeetCode's coding patterns.</p>
+      <div class="grid-3">
+        <div class="card">
+          <h3>☕ Java</h3>
+          <ul>
+            <li>Local variables, parameters, loop vars &amp; Java <code>var</code> inference</li>
+            <li>Chained generics: <code>map.get(k).get(0).substring(...)</code></li>
+            <li><code>java.lang</code>, <code>java.util</code>, Streams, <code>BigInteger</code>, <code>Pattern</code></li>
+            <li>Static vs. instance separation (<code>Integer.MAX_VALUE</code>, <code>Collections.sort</code>)</li>
+            <li><code>ListNode</code>, <code>TreeNode</code> &amp; comment-parsed <code>Node</code></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>⚡ C++</h3>
+          <ul>
+            <li>Triggers on <code>.</code>, pointer <code>-&gt;</code>, and namespace <code>::</code></li>
+            <li>STL containers: <code>vector</code>, <code>unordered_map</code>, <code>priority_queue</code>, <code>set</code>, <code>deque</code>, <code>pair</code>, <code>bitset</code></li>
+            <li>Algorithms &amp; constants: <code>sort</code>, <code>lower_bound</code>, <code>INT_MAX</code>, <code>__builtin_popcount</code></li>
+            <li><code>auto</code> inference, <code>using</code> aliases &amp; iterator dereference (<code>it-&gt;first</code>)</li>
+            <li>Struct/class parsing for <code>ListNode*</code> &amp; <code>TreeNode*</code></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>🐍 Python 3</h3>
+          <ul>
+            <li>Indentation-aware scopes, nested <code>def</code> helpers &amp; <code>self.</code> attributes</li>
+            <li>Type hints: <code>nums: List[int]</code>, <code>Optional[TreeNode]</code></li>
+            <li>Builtins (<code>list</code>, <code>dict</code>, <code>set</code>, <code>str</code>, <code>len</code>, <code>enumerate</code>)</li>
+            <li>Pre-imported stdlib: <code>collections</code> (<code>deque</code>, <code>Counter</code>, <code>defaultdict</code>), <code>heapq</code>, <code>bisect</code>, <code>math</code>, <code>functools</code></li>
+            <li>Extracts <code># class ListNode:</code> definitions from starter comments</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2 class="section-title">Designed Like VS Code</h2>
+      <p class="section-sub">Built to integrate cleanly into Monaco Editor without noise.</p>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Smart Parameter Snippets</h3>
+          <p>Accepting a method inserts tabstop placeholders (e.g. <code>substr(${1:pos}, ${2:len})</code>) and live templates like <code>fori</code>, <code>foreach</code>, <code>sout</code>, and <code>fore</code>.</p>
+        </div>
+        <div class="card">
+          <h3>Hover Signatures &amp; Docs</h3>
+          <p>Hover over local variables, standard library classes, or helper methods to inspect resolved types and concise documentation.</p>
+        </div>
+        <div class="card">
+          <h3>Zero Background Overhead</h3>
+          <p>No background service worker. Scripts only inject on <code>leetcode.com</code> and <code>leetcode.cn</code>, consuming 0 RAM when you aren't on LeetCode.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <h2 class="section-title">How It Works Under the Hood</h2>
+      <p class="section-sub">Modular client-side pipeline running directly in the page's Monaco instance.</p>
+      <div class="arch-flow">
+        <div class="arch-node">
+          <strong>Popup UI</strong>
+          <span>Per-language &amp; feature toggles saved in <code>chrome.storage.sync</code></span>
+        </div>
+        <span class="arrow">&rarr;</span>
+        <div class="arch-node">
+          <strong>ISOLATED Bridge</strong>
+          <span>Relays settings safely via <code>window.postMessage</code></span>
+        </div>
+        <span class="arrow">&rarr;</span>
+        <div class="arch-node">
+          <strong>Language Parsers</strong>
+          <span>Java, C++, and Python scope &amp; type inference engines</span>
+        </div>
+        <span class="arrow">&rarr;</span>
+        <div class="arch-node">
+          <strong>Monaco Adapter</strong>
+          <span>Registers Completion &amp; Hover providers on <code>java</code>, <code>cpp</code>, <code>python</code></span>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>leetcode-autocomplete &bull; Open Source Chrome Extension</span>
+      <span><a href="https://github.com/mohitcodess/leetcode-autocomplete" target="_blank" rel="noopener">github.com/mohitcodess/leetcode-autocomplete</a></span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const DEMOS = {
+        java: {
+          code: [
+            '<span class="kw">class</span> <span class="ty">Solution</span> {',
+            '    <span class="kw">public void</span> <span class="fn">groupWords</span>(<span class="ty">Map</span>&lt;<span class="ty">String</span>, <span class="ty">List</span>&lt;<span class="ty">String</span>&gt;&gt; groups) {',
+            '        <span class="ty">StringBuilder</span> sb = <span class="kw">new</span> <span class="ty">StringBuilder</span>();',
+            '        groups.get(<span class="st">"key"</span>).get(0).<span class="cursor"></span>',
+            '    }',
+            '}'
+          ].join('\n'),
+          items: [
+            { kind: 'M', kClass: 'k-mth', label: 'substring(beginIndex, endIndex)', type: 'String', selected: true },
+            { kind: 'M', kClass: 'k-mth', label: 'charAt(index)', type: 'char' },
+            { kind: 'M', kClass: 'k-mth', label: 'length()', type: 'int' },
+            { kind: 'M', kClass: 'k-mth', label: 'toCharArray()', type: 'char[]' }
+          ],
+          docSig: 'String String.substring(int beginIndex, int endIndex)',
+          docDesc: 'Returns a substring from beginIndex (inclusive) to endIndex (exclusive).'
+        },
+        cpp: {
+          code: [
+            '<span class="kw">class</span> <span class="ty">Solution</span> {',
+            '<span class="kw">public</span>:',
+            '    <span class="kw">void</span> <span class="fn">traverse</span>(<span class="ty">TreeNode</span>* root, <span class="ty">unordered_map</span>&lt;<span class="kw">int</span>, <span class="kw">int</span>&gt;&amp; freq) {',
+            '        <span class="kw">auto</span> it = freq.find(root-&gt;val);',
+            '        it-&gt;<span class="cursor"></span>',
+            '    }',
+            '};'
+          ].join('\n'),
+          items: [
+            { kind: 'F', kClass: 'k-fld', label: 'first', type: 'int', selected: true },
+            { kind: 'F', kClass: 'k-fld', label: 'second', type: 'int' }
+          ],
+          docSig: 'int pair<int, int>::first',
+          docDesc: 'First element of the dereferenced unordered_map iterator.'
+        },
+        python: {
+          code: [
+            '<span class="kw">class</span> <span class="ty">Solution</span>:',
+            '    <span class="kw">def</span> <span class="fn">bfs</span>(self, root: <span class="ty">Optional</span>[<span class="ty">TreeNode</span>]) -> <span class="ty">List</span>[<span class="ty">int</span>]:',
+            '        q = deque([root])',
+            '        node = q.popleft()',
+            '        node.<span class="cursor"></span>'
+          ].join('\n'),
+          items: [
+            { kind: 'F', kClass: 'k-fld', label: 'val', type: 'int', selected: true },
+            { kind: 'F', kClass: 'k-fld', label: 'left', type: 'TreeNode' },
+            { kind: 'F', kClass: 'k-fld', label: 'right', type: 'TreeNode' }
+          ],
+          docSig: 'TreeNode.val: int',
+          docDesc: 'Parsed directly from LeetCode\'s # class TreeNode header comment.'
+        }
+      };
+
+      const codeEl = document.getElementById('demoCode');
+      const suggestEl = document.getElementById('demoSuggest');
+      const tabs = document.querySelectorAll('.lang-tab');
+
+      function renderDemo(lang) {
+        const d = DEMOS[lang];
+        codeEl.innerHTML = d.code;
+        const rows = d.items.map(function (it) {
+          return '<div class="suggest-row' + (it.selected ? ' selected' : '') + '">' +
+            '<span class="suggest-left"><span class="kind-badge ' + it.kClass + '">' + it.kind + '</span><span>' + it.label + '</span></span>' +
+            '<span class="suggest-type">' + it.type + '</span>' +
+          '</div>';
+        }).join('');
+        suggestEl.innerHTML = rows +
+          '<div class="suggest-doc"><code>' + d.docSig + '</code>' + d.docDesc + '</div>';
+      }
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          tabs.forEach(function (t) { t.classList.remove('active'); });
+          tab.classList.add('active');
+          renderDemo(tab.getAttribute('data-lang'));
+        });
+      });
+
+      renderDemo('java');
+    })();
+  </script>
+</body>
+</html>

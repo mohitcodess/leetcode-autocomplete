@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "LeetCode Java IntelliSense",
-  "version": "1.0.0",
-  "description": "IDE-grade Java autocomplete for LeetCode: local variables, classes, methods, standard libraries, and LeetCode data structures.",
+  "name": "leetcode-autocomplete",
+  "version": "1.1.0",
+  "description": "IDE-grade autocomplete for LeetCode (Java, C++, Python): local variables, classes, methods, standard libraries, and LeetCode data structures.",
   "permissions": ["storage"],
   "icons": {
     "16": "icons/icon16.png",
@@ -11,7 +11,7 @@
   },
   "action": {
     "default_popup": "src/popup/popup.html",
-    "default_title": "LeetCode Java IntelliSense",
+    "default_title": "leetcode-autocomplete",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
@@ -29,7 +29,11 @@
       "matches": ["https://leetcode.com/*", "https://leetcode.cn/*"],
       "js": [
         "src/data/javaStdlib.js",
+        "src/data/cppStdlib.js",
+        "src/data/pythonStdlib.js",
         "src/analyzer/javaParser.js",
+        "src/analyzer/cppParser.js",
+        "src/analyzer/pythonParser.js",
         "src/analyzer/completionEngine.js",
         "src/content/monacoAdapter.js"
       ],

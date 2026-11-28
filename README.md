@@ -1,127 +1,94 @@
-# {J} LeetCode Java IntelliSense
+# {} leetcode-autocomplete
 
-**IDE-grade Java autocomplete, chained type inference, and hover documentation directly inside [LeetCode](https://leetcode.com)'s code editor.**
+**IDE-grade autocomplete, chained type inference, and hover documentation for Java, C++, and Python directly inside [LeetCode](https://leetcode.com)'s editor.**
 
-** THIS EXTENSION IS COMPLETELY VIBE CODED **
+Zero external servers, zero background RAM when LeetCode isn't open, and native Monaco Editor integration.
 
-Built as a lightweight, zero-backend **Chrome Extension (Manifest V3)** that hooks natively into LeetCode's Monaco Editor—giving you IntelliJ / VS Code style Java suggestions without external servers or background processes.
+---
+
+## 🚀 Installation Steps
+
+### 1. Download the Extension
+Clone this repository (or download & unzip it from GitHub):
+```bash
+git clone https://github.com/mohitcodess/leetcode-autocomplete.git
+```
+
+### 2. Load into Chrome / Edge / Brave
+1. Open `chrome://extensions/` in your browser (`edge://extensions/` for Edge, `brave://extensions/` for Brave).
+2. Enable **Developer mode** using the toggle in the top-right corner.
+3. Click **Load unpacked**.
+4. Select the cloned `leetcode-autocomplete` folder (the folder containing `manifest.json`).
+5. Pin **leetcode-autocomplete** to your toolbar if you want quick access to settings.
+
+### 3. Start Coding on LeetCode
+1. Open any problem on [leetcode.com](https://leetcode.com) (or `leetcode.cn`).
+2. Select **Java**, **C++**, or **Python / Python3** in the editor language dropdown.
+3. Start typing or press `.` (`->` / `::` in C++) to get instant IDE suggestions.
 
 ---
 
 ## ✨ What It Does
 
-### 1. Scope-Aware Variable & Parameter Suggestions
-Tracks brace scopes across your Java code—even while lines are incomplete as you type—and prioritizes variables visible at your cursor:
-- **Local variables** (`int n`, `StringBuilder sb`, multi-declarations `int l = 0, r = n - 1`)
-- **Method & constructor parameters**
-- **Loop variables** (`for (int i = 0; ...)` and enhanced `for (Map.Entry<String, Integer> e : map.entrySet())`)
-- **`catch` & `try`-with-resources variables**
-- **Java `var` type inference** (`var map = new HashMap<String, Integer>();`, `var arr = new int[n];`, `for (var item : list)`)
+### ☕ Java
+- **Scope-aware variables & types**: Local variables, parameters, `for` / `for-each` loop variables, `catch` / `try`-with-resources, and Java `var` inference.
+- **Chained & generic type resolution**: `Map<String, List<String>>` → `groups.get("key").get(0).charAt(...)`, `new StringBuilder().append(...)`, array `.length`.
+- **Standard library**: `java.lang`, `java.util` (`List`, `ArrayList`, `HashMap`, `TreeMap`, `HashSet`, `TreeSet`, `ArrayDeque`, `PriorityQueue`, `Arrays`, `Collections`, `Objects`, `Optional`), `java.util.stream`, `java.math`, `java.util.regex`, `java.util.concurrent`, `java.io`.
+- **User classes & LeetCode helpers**: Inner classes, `record`s, constructors (`new `), `import` paths, plus `ListNode`, `TreeNode`, and problem-specific `Node` parsed from comments.
+- **Snippets**: `fori`, `forr`, `foreach`, `sout`, `souf`, `ifn`, `inn`, `tryc`.
 
-### 2. Chained Calls & Generic Type Resolution
-Resolves generic type parameters (`E`, `K`, `V`, `T`, `R`) through inheritance hierarchies and chained expressions:
-```java
-Map<String, List<String>> groups = new HashMap<>();
-groups.get("key").              // suggests List<String> methods: add, get, size, stream, ...
-groups.get("key").get(0).       // suggests String methods: charAt, substring, toCharArray, ...
-new StringBuilder().append(1).  // suggests StringBuilder methods
-grid[0].                        // suggests .length and .clone() for arrays
-```
+### ⚡ C++
+- **Member operators**: Supports `.` (value access), `->` (pointer & iterator dereference like `head->next->val` or `it->first`), and `::` (`std::vector`, `std::sort`, `string::npos`).
+- **STL containers & algorithms**: `vector`, `string`, `unordered_map`, `map`, `unordered_set`, `set`, `queue`, `priority_queue`, `stack`, `deque`, `list`, `pair`, `bitset`, `array`, plus `sort`, `lower_bound`, `upper_bound`, `min`, `max`, `accumulate`, `INT_MAX`, `__builtin_popcount`, etc.
+- **Type aliases & `auto` inference**: Resolves `using ll = long long;`, `auto it = mp.find(k);`, range-based `for (const auto& x : nums)`, and `struct`/`class` helpers.
+- **Snippets**: `fori`, `forr`, `foreach`, `all`, `rall`, `cout`, `ifn`.
 
-### 3. Java Standard Library Catalog
-Includes method signatures, return types, constructors, static fields, and Javadoc descriptions for the packages LeetCode pre-imports and commonly uses:
-- **`java.lang`**: `String`, `StringBuilder`, `StringBuffer`, `Integer`, `Long`, `Double`, `Float`, `Character`, `Boolean`, `Byte`, `Short`, `Math`, `System`, `Object`, `CharSequence`, `Comparable`, `Iterable`, `Exception`, `RuntimeException`, `IllegalArgumentException`, `IllegalStateException`
-- **`java.util`**: `List`, `ArrayList`, `LinkedList`, `Map`, `HashMap`, `LinkedHashMap`, `TreeMap`, `Map.Entry`, `AbstractMap.SimpleEntry`, `Set`, `HashSet`, `LinkedHashSet`, `TreeSet`, `Queue`, `Deque`, `ArrayDeque`, `PriorityQueue`, `Stack`, `Collection`, `Iterator`, `ListIterator`, `Arrays`, `Collections`, `Comparator`, `Objects`, `Optional`, `BitSet`, `Random`, `Scanner`, `StringTokenizer`
-- **`java.util.stream` & `java.util.function`**: `Stream`, `IntStream`, `Collectors`, `Function`, `BiFunction`, `Predicate`, `Consumer`, `Supplier`
-- **`java.math`**: `BigInteger`, `BigDecimal`
-- **`java.util.regex`**: `Pattern`, `Matcher`
-- **`java.util.concurrent`**: `ConcurrentHashMap`, `AtomicInteger`, `AtomicLong`
-- **`java.io`**: `PrintStream`, `BufferedReader`, `InputStreamReader`, `PrintWriter`
-
-Static vs. instance access is separated automatically: typing `Integer.` suggests `MAX_VALUE`, `MIN_VALUE`, `parseInt(...)`, and `bitCount(...)`, while hiding instance-only methods like `intValue()`.
-
-### 4. User-Defined Classes, Records & Helper Methods
-Parses classes, interfaces, enums, and Java `record` declarations written in your editor:
-- Enclosing class fields & helper methods (`this.`, `super.`, or unqualified calls inside `Solution`)
-- Custom inner classes (e.g. `static class Pair { int first; String label; ... }`)
-- Record components & auto-generated accessor methods (`record Point(int x, int y) {}`)
-- Constructor suggestions with diamond `<>` and parameter placeholders after `new `
-
-### 5. Problem-Specific LeetCode Data Structures
-Automatically parses the `/** Definition for ... */` block comments at the top of LeetCode starter code—so even problem-specific structures like `Node` (Graph `neighbors`, N-ary tree `children`, Random-pointer `random`, etc.), `ListNode`, and `TreeNode` resolve accurately:
-```java
-node.neighbors.get(0).   // suggests val, neighbors, ...
-root.left.right.         // suggests val, left, right, ...
-```
-
-### 6. IDE Snippets, Constructors, Imports & Hover Docs
-- **Method parameter tabstops**: Accepting `substring` inserts `substring(${1:beginIndex}, ${2:endIndex})` so you can tab directly through arguments.
-- **Live template snippets**: `fori`, `forr`, `foreach`, `sout`, `souf`, `ifn`, `inn`, `tryc`.
-- **Import autocomplete**: Typing `import java.util.` suggests matching packages and classes.
-- **Hover tooltips**: Hovering over a variable, class, field, or method displays its type signature and description.
-- **Context-aware suppression**: Automatically stays quiet inside string literals (`"..."`) and comments (`// ...`, `/* ... */`).
+### 🐍 Python 3
+- **Indentation-aware scopes**: Tracks `class`, `def`, nested helper functions (`dfs`, `backtrack`), `self.` attributes, `for i, val in enumerate(...)`, and type hints (`nums: List[int]`, `Optional[TreeNode]`).
+- **Builtins & stdlib modules**: `list`, `dict`, `set`, `str`, `tuple`, `int`, `collections` (`deque`, `Counter`, `defaultdict`, `OrderedDict`), `heapq`, `bisect`, `math`, `itertools`, `functools`, `re`, `string`, `sys`, plus built-in functions (`len`, `range`, `enumerate`, `sorted`, `zip`, etc.).
+- **LeetCode comment parsing**: Parses `# class ListNode:`, `# class TreeNode:`, and `# class Node:` from LeetCode's header comments.
+- **Snippets**: `fori`, `forr`, `fore`, `def`, `inf`, `ninf`.
 
 ---
 
 ## 🧠 Architecture & Resource Usage
 
-The extension runs **100% locally in your browser** with **no background service worker**:
-- **Idle on non-LeetCode tabs**: Consumes **0 MB RAM** and **0% CPU** when no `leetcode.com` / `leetcode.cn` tab is open.
-- **Active only on LeetCode**: Scripts inject only into LeetCode tabs; the popup UI loads only when clicked.
-
-```mermaid
-flowchart LR
-    Popup["Popup UI (popup.html / popup.js)"] -->|chrome.storage.sync| Bridge["ISOLATED World Bridge (bridge.js)"]
-    Bridge -->|window.postMessage| Adapter["MAIN World Monaco Adapter (monacoAdapter.js)"]
-    Adapter -->|analyze & query| Engine["Completion Engine (completionEngine.js)"]
-    Engine --> Parser["Java Tokenizer & Type Resolver (javaParser.js)"]
-    Engine --> Stdlib["Java Stdlib & Snippets (javaStdlib.js)"]
-    Adapter -->|registerCompletionItemProvider & registerHoverProvider| Monaco["LeetCode Monaco Editor"]
-```
-
-### Project Structure
+- **Sleeps completely outside LeetCode**: No background service worker in [manifest.json](manifest.json). When no LeetCode tab is open, memory and CPU usage is **0**.
+- **Isolated settings bridge**: [src/content/bridge.js](src/content/bridge.js) syncs `chrome.storage.sync` toggles to the page.
+- **In-browser analyzers**: Language catalogs (`src/data/`) and parsers (`src/analyzer/`) route through [src/analyzer/completionEngine.js](src/analyzer/completionEngine.js) and [src/content/monacoAdapter.js](src/content/monacoAdapter.js).
 
 ```text
 leetcode-autocomplete/
-├── manifest.json                     # Chrome Extension Manifest V3 configuration
-├── icons/                            # Extension icons (16x16, 48x48, 128x128)
+├── manifest.json                     # Chrome Extension Manifest V3
+├── docs/
+│   └── index.html                    # Static showcase page (GitHub Pages ready)
+├── icons/                            # 16x16, 48x48, 128x128 extension icons
 ├── src/
 │   ├── data/
-│   │   └── javaStdlib.js             # Java stdlib classes, keywords, snippets & LeetCode fallbacks
+│   │   ├── javaStdlib.js             # Java stdlib, keywords & snippets
+│   │   ├── cppStdlib.js              # C++ STL, algorithms & snippets
+│   │   └── pythonStdlib.js           # Python builtins, stdlib & snippets
 │   ├── analyzer/
-│   │   ├── javaParser.js             # Tokenizer, scope parser, comment class extractor & type resolver
-│   │   └── completionEngine.js       # Context detection, completion ranking & hover info
+│   │   ├── javaParser.js             # Java tokenizer, scopes & generic type resolver
+│   │   ├── cppParser.js              # C++ parser (., ->, ::, auto, aliases)
+│   │   ├── pythonParser.js           # Python indentation & type hint parser
+│   │   └── completionEngine.js       # Unified multi-language completion & hover engine
 │   ├── content/
-│   │   ├── bridge.js                 # ISOLATED world settings sync via chrome.storage.sync
-│   │   └── monacoAdapter.js          # MAIN world integration with Monaco's Java editor
-│   └── popup/
-│       ├── popup.html                # Extension settings popup
-│       ├── popup.css                 # Dark theme UI styling
-│       └── popup.js                  # Settings persistence handlers
+│   │   ├── bridge.js                 # ISOLATED world settings bridge
+│   │   └── monacoAdapter.js          # MAIN world Monaco Completion & Hover provider
+│   └── popup/                        # Extension popup UI (per-language & feature toggles)
 └── tests/
-    └── completion.test.js            # Automated unit tests (Node test runner)
+    └── completion.test.js            # Automated test suite
 ```
 
 ---
 
-## 🚀 Installation (Chrome / Edge / Brave)
+## 🌐 Hosting the Static Page on GitHub Pages
 
-1. Clone or download this folder (`leetcode-autocomplete`).
-2. Open `chrome://extensions/` in your browser.
-3. Turn on **Developer mode** (top-right toggle).
-4. Click **Load unpacked** and select the `leetcode-autocomplete` directory.
-5. Open any problem on [leetcode.com](https://leetcode.com), set the editor language to **Java**, and start typing (or type `.` after any variable, expression, or class name).
-
----
-
-## ⚙️ Popup Settings
-
-Click the extension icon in your browser toolbar to toggle features on the fly (changes apply immediately without refreshing):
-- **Master Toggle**: Enable or pause Java IntelliSense.
-- **Standard Java Libraries**: Toggle `java.util`, `java.lang`, Streams, `Math`, `Arrays`, etc.
-- **LeetCode Data Structures**: Toggle `ListNode`, `TreeNode`, and comment-parsed `Node` definitions.
-- **Snippets & Method Placeholders**: Toggle `fori`/`sout` templates and parameter tabstops.
-- **Hover Type & Javadoc**: Toggle signature and documentation popups on hover.
+A static showcase site is included in [`docs/index.html`](docs/index.html). To publish it:
+1. Open your repository **Settings → Pages** on GitHub.
+2. Under **Build and deployment**, select **Deploy from a branch**.
+3. Choose branch **`main`** and folder **`/docs`**, then click **Save**.
 
 ---
 

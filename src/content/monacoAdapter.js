@@ -1,12 +1,20 @@
 (function (root) {
   'use strict';
 
-  const ns = root.__LC_JAVA_AC__ = root.__LC_JAVA_AC__ || {};
+  const ns = root.__LC_AC__ = root.__LC_AC__ || {};
   const engine = ns.engine;
   if (!engine) return;
 
+  const SUPPORTED_LANGUAGES = ['java', 'cpp', 'python'];
+  const TRIGGER_MAP = {
+    java: ['.'],
+    cpp: ['.', '>', ':'],
+    python: ['.']
+  };
+
   ns.diagnostics = {
     attached: false,
+    languages: [],
     calls: 0,
     lastItemCount: 0,
     lastError: null,
@@ -18,7 +26,8 @@
     enableStdlib: true,
     enableLeetCodeHelpers: true,
     enableSnippets: true,
-    enableHover: true
+    enableHover: true,
+    languages: { java: true, cpp: true, python: true }
   };
 
   function getModelLanguageId(model) {
@@ -28,14 +37,21 @@
     return '';
   }
 
+  function isLanguageEnabled(langId) {
+    if (!currentSettings.enabled) return false;
+    if (SUPPORTED_LANGUAGES.indexOf(langId) === -1) return false;
+    if (currentSettings.languages && currentSettings.languages[langId] === false) return false;
+    return true;
+  }
+
   function applyEditorOptions(editor) {
     try {
       if (!editor || typeof editor.getModel !== 'function') return;
       const model = editor.getModel();
       const langId = getModelLanguageId(model);
-      if (langId !== 'java') return;
+      if (SUPPORTED_LANGUAGES.indexOf(langId) === -1) return;
 
-      if (currentSettings.enabled) {
+      if (isLanguageEnabled(langId)) {
         editor.updateOptions({
           quickSuggestions: { other: true, comments: false, strings: false },
           suggestOnTriggerCharacters: true,
@@ -60,6 +76,7 @@
               showClasses: true,
               showInterfaces: true,
               showKeywords: true,
+              showModules: true,
               showSnippets: currentSettings.enableSnippets
             }
           });
@@ -75,8 +92,8 @@
   }
 
   function bindEditor(editor) {
-    if (!editor || editor.__lcJavaAcBound) return;
-    editor.__lcJavaAcBound = true;
+    if (!editor || editor.__lcAcBound) return;
+    editor.__lcAcBound = true;
     applyEditorOptions(editor);
     if (typeof editor.onDidChangeModelLanguage === 'function') {
       editor.onDidChangeModelLanguage(function () {
@@ -106,14 +123,13 @@
 
   root.addEventListener('message', function (event) {
     if (event.source !== root || !event.data) return;
-    if (event.data.source === 'lc-java-ac-bridge' && event.data.type === 'SETTINGS') {
+    if (event.data.source === 'lc-ac-bridge' && event.data.type === 'SETTINGS') {
       currentSettings = Object.assign({}, currentSettings, event.data.payload || {});
       if (root.monaco) syncEditorWordSuggestions(root.monaco);
     }
   });
 
-  // Request latest settings from isolated bridge script
-  root.postMessage({ source: 'lc-java-ac-main', type: 'REQUEST_SETTINGS' }, '*');
+  root.postMessage({ source: 'lc-ac-main', type: 'REQUEST_SETTINGS' }, '*');
 
   function mapKind(monaco, kindName) {
     const K = monaco.languages.CompletionItemKind;
@@ -132,17 +148,13 @@
     }
   }
 
-  function registerWithMonaco(monaco) {
-    if (!monaco || !monaco.languages || monaco.__lcJavaAcRegistered) return false;
-    monaco.__lcJavaAcRegistered = true;
-    ns.diagnostics.attached = true;
-
-    monaco.languages.registerCompletionItemProvider('java', {
-      triggerCharacters: ['.'],
+  function registerLanguage(monaco, langId) {
+    monaco.languages.registerCompletionItemProvider(langId, {
+      triggerCharacters: TRIGGER_MAP[langId] || ['.'],
       provideCompletionItems: function (model, position) {
         ns.diagnostics.calls++;
-        ns.diagnostics.lastLanguageId = getModelLanguageId(model);
-        if (!currentSettings.enabled) {
+        ns.diagnostics.lastLanguageId = langId;
+        if (!isLanguageEnabled(langId)) {
           return { suggestions: [] };
         }
         try {
@@ -156,7 +168,7 @@
             endColumn: word.endColumn
           };
 
-          const items = engine.getCompletions(source, offset, currentSettings);
+          const items = engine.getCompletions(source, offset, currentSettings, langId);
           const snippetRule = monaco.languages.CompletionItemInsertTextRule
             ? monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet
             : undefined;
@@ -170,9 +182,7 @@
               range: range,
               sortText: item.sortText || ('9_' + item.label)
             };
-            if (item.detail) {
-              mapped.detail = item.detail;
-            }
+            if (item.detail) mapped.detail = item.detail;
             if (item.isSnippet && snippetRule !== undefined) {
               mapped.insertTextRules = snippetRule;
             }
@@ -191,18 +201,19 @@
       }
     });
 
-    monaco.languages.registerHoverProvider('java', {
+    monaco.languages.registerHoverProvider(langId, {
       provideHover: function (model, position) {
-        if (!currentSettings.enabled || !currentSettings.enableHover) return null;
+        if (!isLanguageEnabled(langId) || !currentSettings.enableHover) return null;
         try {
           const wordInfo = model.getWordAtPosition(position);
           if (!wordInfo || !wordInfo.word) return null;
           const source = model.getValue();
           const offset = model.getOffsetAt(position);
-          const hover = engine.getHoverInfo(source, offset, wordInfo.word, currentSettings);
+          const hover = engine.getHoverInfo(source, offset, wordInfo.word, currentSettings, langId);
           if (!hover) return null;
 
-          const contents = [{ value: '```java\n' + hover.title + '\n```' }];
+          const codeLang = langId === 'cpp' ? 'cpp' : langId;
+          const contents = [{ value: '```' + codeLang + '\n' + hover.title + '\n```' }];
           if (hover.description) {
             contents.push({ value: hover.description });
           }
@@ -221,6 +232,17 @@
         }
       }
     });
+  }
+
+  function registerWithMonaco(monaco) {
+    if (!monaco || !monaco.languages || monaco.__lcAcRegistered) return false;
+    monaco.__lcAcRegistered = true;
+    ns.diagnostics.attached = true;
+    ns.diagnostics.languages = SUPPORTED_LANGUAGES.slice();
+
+    for (let i = 0; i < SUPPORTED_LANGUAGES.length; i++) {
+      registerLanguage(monaco, SUPPORTED_LANGUAGES[i]);
+    }
 
     syncEditorWordSuggestions(monaco);
     if (monaco.editor) {
@@ -254,7 +276,6 @@
       }
     }, 400);
 
-    // Stop polling only if page unloads; keep active across SPA route transitions until Monaco mounts
     root.addEventListener('beforeunload', function () {
       clearInterval(timer);
     });

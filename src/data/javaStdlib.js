@@ -1736,7 +1736,7 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exported;
   } else {
-    root.__LC_JAVA_AC__ = root.__LC_JAVA_AC__ || {};
-    root.__LC_JAVA_AC__.stdlib = exported;
+    root.__LC_AC__ = root.__LC_AC__ || {};
+    root.__LC_AC__.stdlib = exported;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this);

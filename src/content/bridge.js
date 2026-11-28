@@ -6,14 +6,21 @@
     enableStdlib: true,
     enableLeetCodeHelpers: true,
     enableSnippets: true,
-    enableHover: true
+    enableHover: true,
+    languages: {
+      java: true,
+      cpp: true,
+      python: true
+    }
   };
 
   function postSettings(settings) {
+    const merged = Object.assign({}, DEFAULT_SETTINGS, settings || {});
+    merged.languages = Object.assign({}, DEFAULT_SETTINGS.languages, (settings && settings.languages) || {});
     window.postMessage({
-      source: 'lc-java-ac-bridge',
+      source: 'lc-ac-bridge',
       type: 'SETTINGS',
-      payload: Object.assign({}, DEFAULT_SETTINGS, settings || {})
+      payload: merged
     }, '*');
   }
 
@@ -29,7 +36,7 @@
 
   window.addEventListener('message', function (event) {
     if (event.source !== window || !event.data) return;
-    if (event.data.source === 'lc-java-ac-main' && event.data.type === 'REQUEST_SETTINGS') {
+    if (event.data.source === 'lc-ac-main' && event.data.type === 'REQUEST_SETTINGS') {
       loadAndSendSettings();
     }
   });

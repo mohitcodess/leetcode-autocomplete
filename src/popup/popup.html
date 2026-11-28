@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LeetCode Java IntelliSense</title>
+  <title>leetcode-autocomplete</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
   <div class="container">
     <header class="header">
       <div class="brand">
-        <span class="badge">{J}</span>
+        <span class="badge">{}</span>
         <div>
-          <h1>Java IntelliSense</h1>
-          <p class="subtitle">IDE Autocomplete for LeetCode</p>
+          <h1>leetcode-autocomplete</h1>
+          <p class="subtitle">IDE Autocomplete &bull; Java, C++, Python</p>
         </div>
       </div>
       <label class="switch" title="Enable or disable autocomplete">
@@ -22,54 +22,74 @@
       </label>
     </header>
 
-    <main class="settings" id="settingsPanel">
-      <div class="setting-row">
-        <div class="setting-info">
-          <span class="setting-title">Standard Java Libraries</span>
-          <span class="setting-desc">java.util, java.lang, Streams, Math, Arrays</span>
+    <div id="settingsPanel">
+      <section class="lang-section">
+        <span class="section-label">Active Languages</span>
+        <div class="lang-pills">
+          <label class="lang-pill">
+            <input type="checkbox" id="lang_java">
+            <span>Java</span>
+          </label>
+          <label class="lang-pill">
+            <input type="checkbox" id="lang_cpp">
+            <span>C++</span>
+          </label>
+          <label class="lang-pill">
+            <input type="checkbox" id="lang_python">
+            <span>Python</span>
+          </label>
         </div>
-        <label class="switch small">
-          <input type="checkbox" id="enableStdlib">
-          <span class="slider"></span>
-        </label>
-      </div>
+      </section>
 
-      <div class="setting-row">
-        <div class="setting-info">
-          <span class="setting-title">LeetCode Data Structures</span>
-          <span class="setting-desc">ListNode, TreeNode, Node parsed from problem</span>
+      <main class="settings">
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">Standard Libraries</span>
+            <span class="setting-desc">Java Collections, C++ STL, Python builtins/stdlib</span>
+          </div>
+          <label class="switch small">
+            <input type="checkbox" id="enableStdlib">
+            <span class="slider"></span>
+          </label>
         </div>
-        <label class="switch small">
-          <input type="checkbox" id="enableLeetCodeHelpers">
-          <span class="slider"></span>
-        </label>
-      </div>
 
-      <div class="setting-row">
-        <div class="setting-info">
-          <span class="setting-title">Snippets &amp; Method Placeholders</span>
-          <span class="setting-desc">fori, foreach, sout, parameter tabstops</span>
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">LeetCode Data Structures</span>
+            <span class="setting-desc">ListNode, TreeNode, Node parsed from problem</span>
+          </div>
+          <label class="switch small">
+            <input type="checkbox" id="enableLeetCodeHelpers">
+            <span class="slider"></span>
+          </label>
         </div>
-        <label class="switch small">
-          <input type="checkbox" id="enableSnippets">
-          <span class="slider"></span>
-        </label>
-      </div>
 
-      <div class="setting-row">
-        <div class="setting-info">
-          <span class="setting-title">Hover Type &amp; Javadoc</span>
-          <span class="setting-desc">Show signatures &amp; docs on hover</span>
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">Snippets &amp; Method Placeholders</span>
+            <span class="setting-desc">fori, foreach, parameter tabstops</span>
+          </div>
+          <label class="switch small">
+            <input type="checkbox" id="enableSnippets">
+            <span class="slider"></span>
+          </label>
         </div>
-        <label class="switch small">
-          <input type="checkbox" id="enableHover">
-          <span class="slider"></span>
-        </label>
-      </div>
-    </main>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">Hover Type &amp; Docs</span>
+            <span class="setting-desc">Show signatures &amp; docs on hover</span>
+          </div>
+          <label class="switch small">
+            <input type="checkbox" id="enableHover">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </main>
+    </div>
 
     <footer class="footer">
-      <span class="hint">Triggers on typing &amp; after <code>.</code> in Java editor</span>
+      <span class="hint">Triggers on typing &amp; after <code>.</code> <code>-&gt;</code> <code>::</code></span>
       <span class="status" id="statusText">Active</span>
     </footer>
   </div>

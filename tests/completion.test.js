@@ -243,8 +243,8 @@ class Solution {
   assert.equal(hover.title, 'HashMap<String, Integer> map');
 });
 
-test('monacoAdapter registers completion and hover providers in browser-like global', () => {
-  const providers = { completion: null, hover: null };
+test('monacoAdapter registers completion and hover providers for java, cpp, and python', () => {
+  const providers = { completion: {}, hover: {} };
   const fakeWindow = {
     addEventListener: () => {},
     postMessage: () => {},
@@ -256,12 +256,10 @@ test('monacoAdapter registers completion and hover providers in browser-like glo
         },
         CompletionItemInsertTextRule: { InsertAsSnippet: 4 },
         registerCompletionItemProvider: (lang, prov) => {
-          assert.equal(lang, 'java');
-          providers.completion = prov;
+          providers.completion[lang] = prov;
         },
         registerHoverProvider: (lang, prov) => {
-          assert.equal(lang, 'java');
-          providers.hover = prov;
+          providers.hover[lang] = prov;
         }
       }
     }
@@ -270,7 +268,11 @@ test('monacoAdapter registers completion and hover providers in browser-like glo
 
   const files = [
     path.join(__dirname, '../src/data/javaStdlib.js'),
+    path.join(__dirname, '../src/data/cppStdlib.js'),
+    path.join(__dirname, '../src/data/pythonStdlib.js'),
     path.join(__dirname, '../src/analyzer/javaParser.js'),
+    path.join(__dirname, '../src/analyzer/cppParser.js'),
+    path.join(__dirname, '../src/analyzer/pythonParser.js'),
     path.join(__dirname, '../src/analyzer/completionEngine.js'),
     path.join(__dirname, '../src/content/monacoAdapter.js')
   ];
@@ -280,8 +282,12 @@ test('monacoAdapter registers completion and hover providers in browser-like glo
     vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
   }
 
-  assert.ok(providers.completion);
-  assert.ok(providers.hover);
+  assert.ok(providers.completion.java);
+  assert.ok(providers.completion.cpp);
+  assert.ok(providers.completion.python);
+  assert.ok(providers.hover.java);
+  assert.ok(providers.hover.cpp);
+  assert.ok(providers.hover.python);
 
   const src = 'class Solution {\n    public void f() {\n        String s = "abc";\n        s.\n    }\n}';
   const offset = src.indexOf('s.') + 2;
@@ -293,10 +299,122 @@ test('monacoAdapter registers completion and hover providers in browser-like glo
   };
   const pos = { lineNumber: 4, column: 11 };
 
-  const compRes = providers.completion.provideCompletionItems(model, pos);
+  const compRes = providers.completion.java.provideCompletionItems(model, pos);
   assert.ok(compRes.suggestions.some((s) => (s.filterText || s.label) === 'substring'));
 
-  const hoverRes = providers.hover.provideHover(model, { lineNumber: 4, column: 9 });
+  const hoverRes = providers.hover.java.provideHover(model, { lineNumber: 4, column: 9 });
   assert.ok(hoverRes);
   assert.ok(hoverRes.contents[0].value.includes('String s'));
+});
+
+test('C++ completions: STL containers, -> pointer/iterator deref, std::, auto, and LeetCode helpers', () => {
+  const code = `
+/**
+ * Definition for a binary tree node.
+ * struct TreeNode {
+ *     int val;
+ *     TreeNode *left;
+ *     TreeNode *right;
+ *     TreeNode() : val(0), left(nullptr), right(nullptr) {}
+ * };
+ */
+class Solution {
+public:
+    vector<int> solve(TreeNode* root, vector<int>& nums) {
+        unordered_map<int, string> mp;
+        auto it = mp.find(root->val);
+        
+    }
+};
+`;
+  // Local vars & STL functions in general scope
+  const genCursor = code.indexOf('        \n    }') + 8;
+  const genItems = engine.getCompletions(code, genCursor, {}, 'cpp');
+  assert.ok(labelsOf(genItems).includes('root'));
+  assert.ok(labelsOf(genItems).includes('nums'));
+  assert.ok(labelsOf(genItems).includes('mp'));
+  assert.ok(labelsOf(genItems).includes('it'));
+  assert.ok(labelsOf(genItems).includes('sort'));
+
+  // Pointer member access: root->
+  const ptrCode = code.replace('        \n    }', '        root->\n    }');
+  const ptrCursor = ptrCode.indexOf('root->') + 'root->'.length;
+  const ptrItems = engine.getCompletions(ptrCode, ptrCursor, {}, 'cpp');
+  assert.ok(labelsOf(ptrItems).includes('val'));
+  assert.ok(labelsOf(ptrItems).includes('left'));
+  assert.ok(labelsOf(ptrItems).includes('right'));
+
+  // Iterator dereference via auto: it->
+  const itCode = code.replace('        \n    }', '        it->\n    }');
+  const itCursor = itCode.indexOf('it->') + 'it->'.length;
+  const itItems = engine.getCompletions(itCode, itCursor, {}, 'cpp');
+  assert.ok(labelsOf(itItems).includes('first'));
+  assert.ok(labelsOf(itItems).includes('second'));
+
+  // Vector dot access: nums.
+  const vecCode = code.replace('        \n    }', '        nums.\n    }');
+  const vecCursor = vecCode.indexOf('nums.') + 'nums.'.length;
+  const vecItems = engine.getCompletions(vecCode, vecCursor, {}, 'cpp');
+  assert.ok(labelsOf(vecItems).includes('push_back'));
+  assert.ok(labelsOf(vecItems).includes('size'));
+
+  // std:: namespace access
+  const stdCode = code.replace('        \n    }', '        std::\n    }');
+  const stdCursor = stdCode.indexOf('std::') + 'std::'.length;
+  const stdItems = engine.getCompletions(stdCode, stdCursor, {}, 'cpp');
+  assert.ok(labelsOf(stdItems).includes('unordered_map'));
+  assert.ok(labelsOf(stdItems).includes('lower_bound'));
+});
+
+test('Python completions: scopes, self attributes, type hints, stdlib modules, and LeetCode comments', () => {
+  const code = `
+# Definition for singly-linked list.
+# class ListNode:
+#     def __init__(self, val=0, next=None):
+#         self.val = val
+#         self.next = next
+class Solution:
+    def helper(self, x: int) -> int:
+        return x * 2
+
+    def reverseList(self, head: Optional[ListNode], nums: List[int]) -> Optional[ListNode]:
+        seen = {}
+        q = deque()
+        for idx, num in enumerate(nums):
+            
+        return head
+`;
+  const genCursor = code.indexOf('            \n        return head') + 12;
+  const genItems = engine.getCompletions(code, genCursor, {}, 'python');
+  assert.ok(labelsOf(genItems).includes('head'));
+  assert.ok(labelsOf(genItems).includes('nums'));
+  assert.ok(labelsOf(genItems).includes('seen'));
+  assert.ok(labelsOf(genItems).includes('q'));
+  assert.ok(labelsOf(genItems).includes('idx'));
+  assert.ok(labelsOf(genItems).includes('num'));
+  assert.ok(labelsOf(genItems).includes('len'));
+  assert.ok(labelsOf(genItems).includes('heappush'));
+
+  // self. helper method
+  const selfCode = code.replace('            \n        return head', '            self.\n        return head');
+  const selfCursor = selfCode.lastIndexOf('self.') + 'self.'.length;
+  const selfItems = engine.getCompletions(selfCode, selfCursor, {}, 'python');
+  assert.ok(labelsOf(selfItems).includes('helper'));
+
+  // Chained ListNode from comment: head.next.
+  const nodeCode = code.replace('            \n        return head', '            head.next.\n        return head');
+  const nodeCursor = nodeCode.indexOf('head.next.') + 'head.next.'.length;
+  const nodeItems = engine.getCompletions(nodeCode, nodeCursor, {}, 'python');
+  assert.ok(labelsOf(nodeItems).includes('val'));
+  assert.ok(labelsOf(nodeItems).includes('next'));
+
+  // deque method: q.
+  const qCode = code.replace('            \n        return head', '            q.\n        return head');
+  const qCursor = qCode.indexOf('q.') + 'q.'.length;
+  const qItems = engine.getCompletions(qCode, qCursor, {}, 'python');
+  assert.ok(labelsOf(qItems).includes('popleft'));
+  assert.ok(labelsOf(qItems).includes('appendleft'));
+
+  // Language toggle disabled check
+  assert.equal(engine.getCompletions(qCode, qCursor, { languages: { python: false } }, 'python').length, 0);
 });

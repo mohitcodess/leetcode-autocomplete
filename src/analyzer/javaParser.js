@@ -3,7 +3,7 @@
 
   const stdlib = (typeof module !== 'undefined' && module.exports)
     ? require('../data/javaStdlib.js')
-    : (root.__LC_JAVA_AC__ && root.__LC_JAVA_AC__.stdlib);
+    : (root.__LC_AC__ && root.__LC_AC__.stdlib);
 
   const MODIFIERS = new Set([
     'public', 'private', 'protected', 'static', 'final', 'abstract',
@@ -1476,7 +1476,7 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exported;
   } else {
-    root.__LC_JAVA_AC__ = root.__LC_JAVA_AC__ || {};
-    root.__LC_JAVA_AC__.parser = exported;
+    root.__LC_AC__ = root.__LC_AC__ || {};
+    root.__LC_AC__.parser = exported;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this);

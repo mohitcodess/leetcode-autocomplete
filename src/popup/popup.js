@@ -6,17 +6,28 @@
     enableStdlib: true,
     enableLeetCodeHelpers: true,
     enableSnippets: true,
-    enableHover: true
+    enableHover: true,
+    languages: {
+      java: true,
+      cpp: true,
+      python: true
+    }
   };
 
-  const KEYS = Object.keys(DEFAULT_SETTINGS);
+  const BOOL_KEYS = ['enabled', 'enableStdlib', 'enableLeetCodeHelpers', 'enableSnippets', 'enableHover'];
+  const LANG_KEYS = ['java', 'cpp', 'python'];
   const settingsPanel = document.getElementById('settingsPanel');
   const statusText = document.getElementById('statusText');
 
   function updateUiState(settings) {
-    KEYS.forEach(function (key) {
+    BOOL_KEYS.forEach(function (key) {
       const el = document.getElementById(key);
       if (el) el.checked = Boolean(settings[key]);
+    });
+    const langs = Object.assign({}, DEFAULT_SETTINGS.languages, settings.languages || {});
+    LANG_KEYS.forEach(function (lang) {
+      const el = document.getElementById('lang_' + lang);
+      if (el) el.checked = Boolean(langs[lang]);
     });
     if (settings.enabled) {
       settingsPanel.classList.remove('disabled');
@@ -29,24 +40,32 @@
     }
   }
 
-  function saveSetting(key, value) {
-    const patch = {};
-    patch[key] = value;
-    chrome.storage.sync.set(patch);
-  }
-
   chrome.storage.sync.get(DEFAULT_SETTINGS, function (items) {
     updateUiState(items);
   });
 
-  KEYS.forEach(function (key) {
+  BOOL_KEYS.forEach(function (key) {
     const el = document.getElementById(key);
     if (!el) return;
     el.addEventListener('change', function () {
-      saveSetting(key, el.checked);
+      const patch = {};
+      patch[key] = el.checked;
+      chrome.storage.sync.set(patch);
       if (key === 'enabled') {
         chrome.storage.sync.get(DEFAULT_SETTINGS, updateUiState);
       }
+    });
+  });
+
+  LANG_KEYS.forEach(function (lang) {
+    const el = document.getElementById('lang_' + lang);
+    if (!el) return;
+    el.addEventListener('change', function () {
+      chrome.storage.sync.get(DEFAULT_SETTINGS, function (items) {
+        const nextLangs = Object.assign({}, DEFAULT_SETTINGS.languages, items.languages || {});
+        nextLangs[lang] = el.checked;
+        chrome.storage.sync.set({ languages: nextLangs });
+      });
     });
   });
 })();
