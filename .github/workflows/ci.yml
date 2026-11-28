@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test-and-package:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run unit tests
+        run: node --test tests/completion.test.js
+
+      - name: Validate manifest.json
+        run: node -e "JSON.parse(require('fs').readFileSync('manifest.json', 'utf8')); console.log('manifest.json is valid');"
+
+      - name: Syntax-check extension scripts
+        run: |
+          for file in $(find src -name '*.js'); do
+            node -c "$file"
+          done
+
+      - name: Package Chrome extension archive
+        run: zip -r leetcode-autocomplete.zip manifest.json icons src
+
+      - name: Upload extension artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: leetcode-autocomplete-extension
+          path: leetcode-autocomplete.zip
